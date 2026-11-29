@@ -117,4 +117,146 @@ var Upload = {};
     return { refresh: refresh };
   };
 
+  /* ---------------------------------------------------------
+     VIDÉOS : choisir un clip de quelques secondes et le compresser
+     --------------------------------------------------------- */
+  var VIDEO_MAX_SECONDS = 15;           // durée maximum acceptée
+  var VIDEO_MAX_DIMENSION = 640;        // largeur/hauteur max après redimensionnement
+  var VIDEO_BITRATE = 1000000;          // ~1 Mbit/s : environ 1 à 2 Mo pour 10-15 secondes
+  var VIDEO_MAX_BYTES = 6 * 1024 * 1024; // même limite que le serveur
+
+  function pickVideoType() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    var types = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4",
+                 "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return "";
+  }
+  function originalIfUsable(file) {
+    var t = (file.type || "").split(";")[0];
+    if (["video/mp4", "video/webm", "video/quicktime"].indexOf(t) === -1) return null;
+    return file.size <= VIDEO_MAX_BYTES ? file : null;
+  }
+
+  // Redimensionne et recompresse le clip (sans le son : les clips du site sont muets, en boucle).
+  // onProgress(0..1) est appelé pendant la compression. Renvoie { blob, sizeKB, seconds, width, height }.
+  Upload.compressVideoFile = function (file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      if (!file || (file.type || "").indexOf("video/") !== 0) { reject(new Error("Ce fichier n'est pas une vidéo.")); return; }
+      var src = URL.createObjectURL(file);
+      var v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.preload = "auto";
+      v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;";
+      document.body.appendChild(v);
+      function cleanup() { try { v.pause(); v.remove(); URL.revokeObjectURL(src); } catch (e) {} }
+      function done(blob, w, h) {
+        cleanup();
+        resolve({ blob: blob, sizeKB: Math.round(blob.size / 1024), seconds: Math.round(v.duration || 0), width: w, height: h });
+      }
+      v.onerror = function () { cleanup(); reject(new Error("Ce navigateur ne sait pas lire cette vidéo. Essaie depuis un autre navigateur ou en MP4.")); };
+      v.onloadedmetadata = function () {
+        if (!isFinite(v.duration) || v.duration > VIDEO_MAX_SECONDS + 0.5) {
+          var s = isFinite(v.duration) ? Math.round(v.duration) + " s" : "durée inconnue";
+          cleanup(); reject(new Error("Vidéo trop longue (" + s + "). Maximum " + VIDEO_MAX_SECONDS + " secondes : coupe-la sur ton téléphone avant de l'envoyer."));
+          return;
+        }
+        var scale = Math.min(1, VIDEO_MAX_DIMENSION / Math.max(v.videoWidth, v.videoHeight));
+        var w = Math.max(2, Math.round(v.videoWidth * scale / 2) * 2);
+        var h = Math.max(2, Math.round(v.videoHeight * scale / 2) * 2);
+        var type = pickVideoType();
+        var canvas = document.createElement("canvas");
+        if (!type || !canvas.captureStream) {
+          var orig = originalIfUsable(file); // navigateur trop ancien : on garde la vidéo telle quelle si elle n'est pas trop lourde
+          if (orig) done(orig, v.videoWidth, v.videoHeight);
+          else { cleanup(); reject(new Error("Ce navigateur ne peut pas compresser la vidéo et elle dépasse 6 Mo. Essaie depuis Chrome ou ton téléphone.")); }
+          return;
+        }
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        var rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: VIDEO_BITRATE });
+        var chunks = [];
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          var blob = new Blob(chunks, { type: type.split(";")[0] });
+          var orig = originalIfUsable(file);
+          if (orig && orig.size < blob.size) blob = orig; // la vidéo d'origine était déjà plus légère : on la garde
+          if (!blob.size || blob.size > VIDEO_MAX_BYTES) { cleanup(); reject(new Error("Vidéo encore trop lourde après compression. Raccourcis-la.")); return; }
+          done(blob, w, h);
+        };
+        function draw() {
+          ctx.drawImage(v, 0, 0, w, h);
+          if (onProgress && v.duration) onProgress(Math.min(1, v.currentTime / v.duration));
+          if (!v.ended) requestAnimationFrame(draw);
+        }
+        v.onended = function () { ctx.drawImage(v, 0, 0, w, h); setTimeout(function () { if (rec.state !== "inactive") rec.stop(); }, 150); };
+        ctx.drawImage(v, 0, 0, w, h);
+        rec.start(250);
+        v.play().then(draw).catch(function () { cleanup(); reject(new Error("Impossible de lire la vidéo pour la compresser.")); });
+      };
+      v.src = src;
+    });
+  };
+
+  // Relie le bouton "Choisir une vidéo" + le champ lien + l'aperçu.
+  // Le clip compressé est gardé en attente et envoyé seulement au clic sur "Enregistrer"
+  // (getPending), pour ne rien stocker si on annule.
+  Upload.wireVideoPicker = function (opts) {
+    var fileInput = document.getElementById(opts.fileInputId);
+    var urlInput = document.getElementById(opts.urlInputId);
+    var preview = document.getElementById(opts.previewId);
+    var status = document.getElementById(opts.statusId);
+    var clearBtn = document.getElementById(opts.clearBtnId);
+    var pending = null, previewUrl = null, busy = false;
+
+    function show(src, isLink) {
+      if (previewUrl && src !== previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      if (!src) { preview.innerHTML = ""; preview.classList.add("empty"); if (clearBtn) clearBtn.hidden = true; return; }
+      preview.classList.remove("empty");
+      preview.innerHTML = isLink
+        ? '<span class="preview-link">▶ lien</span>'
+        : '<video src="' + src.replace(/"/g, "&quot;") + '" autoplay muted loop playsinline></video>';
+      if (clearBtn) clearBtn.hidden = false;
+    }
+    function render() {
+      if (pending) { show(previewUrl, false); return; }
+      var val = (urlInput.value || "").trim();
+      show(val, val && !/^\/api\/media\//.test(val));
+    }
+    function refresh() { pending = null; status.textContent = ""; render(); } // appelé après un reset / une modification
+
+    urlInput.addEventListener("input", function () { pending = null; status.textContent = ""; render(); });
+
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files[0];
+      fileInput.value = "";
+      if (!file) return;
+      busy = true;
+      status.textContent = "Préparation de la vidéo… 0 %";
+      Upload.compressVideoFile(file, function (p) {
+        status.textContent = "Préparation de la vidéo… " + Math.round(p * 100) + " %";
+      }).then(function (res) {
+        busy = false;
+        pending = res;
+        urlInput.value = "";
+        previewUrl = URL.createObjectURL(res.blob);
+        render();
+        var mo = (res.sizeKB / 1024).toFixed(1).replace(".", ",");
+        status.textContent = "Vidéo prête (" + mo + " Mo, " + res.seconds + " s). Elle sera envoyée en cliquant sur « Enregistrer ».";
+      }).catch(function (err) {
+        busy = false;
+        status.textContent = "Erreur : " + err.message;
+      });
+    });
+
+    if (clearBtn) clearBtn.addEventListener("click", function () { urlInput.value = ""; refresh(); });
+
+    render();
+    return {
+      refresh: refresh,
+      getPending: function () { return pending; },
+      isBusy: function () { return busy; }
+    };
+  };
+
 })();

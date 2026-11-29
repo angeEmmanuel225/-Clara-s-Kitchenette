@@ -37,15 +37,31 @@ function categoryAccent(cat){
   if(cat==="Accompagnements") return "linear-gradient(135deg,var(--gold),#c98a1f)";
   return "linear-gradient(135deg,var(--gold),var(--terracotta))";
 }
-function mediaBlock(photo, alt, accentBg){
+function isClip(v){ return /^\/api\/media\//.test(v||""); }
+// clip (facultatif) : vidéo envoyée depuis l'espace pro, affichée à la place de la photo (muette, en boucle)
+function mediaBlock(photo, alt, accentBg, clip){
   var img = photo ? '<img src="'+esc(photo)+'" alt="'+esc(alt)+'" loading="lazy" onerror="this.remove()">' : "";
-  var fallback = photo ? "" : '<span class="thumb-fallback">'+plateIcon()+'</span>';
+  if(isClip(clip)) img = '<video src="'+esc(clip)+'"'+(photo?' poster="'+esc(photo)+'"':'')+' autoplay muted loop playsinline preload="metadata" aria-label="'+esc(alt)+'"></video>';
+  var fallback = (photo || isClip(clip)) ? "" : '<span class="thumb-fallback">'+plateIcon()+'</span>';
   return '<div style="background:'+accentBg+';position:absolute;inset:0;"></div>'+img+fallback;
 }
 function youTubeId(url){
   if(!url) return null;
   var m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([A-Za-z0-9_-]{6,})/);
   return m ? m[1] : null;
+}
+function youTubeShortId(url){
+  var m = (url||"").match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+function tikTokId(url){
+  var m = (url||"").match(/tiktok\.com\/.*\/video\/(\d+)/);
+  return m ? m[1] : null;
+}
+// Bouton « Voir la vidéo » affiché uniquement si le plat a un lien vidéo.
+function videoBtn(d){
+  if(!d.video || isClip(d.video)) return ""; // un clip envoyé s'affiche déjà à la place de la photo
+  return '<button type="button" class="video-btn" data-video="'+d.id+'"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Voir la vidéo</button>';
 }
 function showToast(msg){
   var t = document.getElementById("toast");
@@ -145,16 +161,16 @@ function renderAccueil(){
   var fb = document.getElementById("featureBlock");
   if(featured){
     fb.innerHTML =
-      '<div class="feature-media">'+mediaBlock(featured.photo, featured.name, categoryAccent(featured.category))+'</div>'+
+      '<div class="feature-media">'+mediaBlock(featured.photo, featured.name, categoryAccent(featured.category), featured.video)+'</div>'+
       '<div class="feature-body"><span class="eyebrow">'+esc(featured.category)+'</span>'+
-      '<h3>'+esc(featured.name)+'</h3><p>'+esc(featured.desc)+'</p>'+
+      '<h3>'+esc(featured.name)+'</h3><p>'+esc(featured.desc)+'</p>'+videoBtn(featured)+
       '<div class="feature-price">'+euros(featured.price)+'</div>'+
       '<a href="#carte" class="btn btn-primary btn-sm">Commander ce plat</a></div>';
   } else { fb.innerHTML = ""; }
 
   document.getElementById("homeDishes").innerHTML = STATE.dishes.slice(0,3).map(function(d){
-    return '<div class="card"><div class="card-media">'+mediaBlock(d.photo,d.name,categoryAccent(d.category))+'</div>'+
-      '<div class="card-body"><h3>'+esc(d.name)+'</h3><p>'+esc(d.desc)+'</p>'+
+    return '<div class="card"><div class="card-media">'+mediaBlock(d.photo,d.name,categoryAccent(d.category),d.video)+'</div>'+
+      '<div class="card-body"><h3>'+esc(d.name)+'</h3><p>'+esc(d.desc)+'</p>'+videoBtn(d)+
       '<div class="card-foot"><span class="price-tag">'+euros(d.price)+'</span><a href="#carte" class="btn btn-outline btn-sm">Voir</a></div></div></div>';
   }).join("");
 
@@ -190,8 +206,8 @@ function renderCarte(){
     var inCart = STATE.cart.filter(function(c){return c.id===d.id;})[0];
     var qty = inCart ? inCart.qty : 0;
     return '<div class="menu-row" data-id="'+d.id+'">'+
-      '<div class="menu-thumb">'+mediaBlock(d.photo,d.name,categoryAccent(d.category))+'</div>'+
-      '<div class="menu-info"><h3>'+esc(d.name)+' <span class="pill-tag">'+esc(d.category)+'</span></h3><p>'+esc(d.desc)+'</p></div>'+
+      '<div class="menu-thumb">'+mediaBlock(d.photo,d.name,categoryAccent(d.category),d.video)+'</div>'+
+      '<div class="menu-info"><h3>'+esc(d.name)+' <span class="pill-tag">'+esc(d.category)+'</span></h3><p>'+esc(d.desc)+'</p>'+videoBtn(d)+'</div>'+
       '<div class="menu-price">'+euros(d.price)+'</div>'+
       '<div class="qty-stepper"><button type="button" class="qminus" aria-label="Retirer une part">−</button>'+
       '<span class="qval">'+qty+'</span><button type="button" class="qplus" aria-label="Ajouter une part">+</button></div>'+
@@ -410,6 +426,7 @@ document.getElementById("faqList").addEventListener("click", function(e){
 var dishPhotoPicker = { refresh: function(){} };
 var tutoPhotoPicker = { refresh: function(){} };
 var heroPhotoPicker = { refresh: function(){} };
+var dishVideoPicker = { refresh: function(){}, getPending: function(){ return null; }, isBusy: function(){ return false; } };
 try {
   dishPhotoPicker = Upload.wirePicker({
     fileInputId:"dishPhotoFile", urlInputId:"dishPhoto", previewId:"dishPhotoPreview",
@@ -422,6 +439,10 @@ try {
   heroPhotoPicker = Upload.wirePicker({
     fileInputId:"setHeroPhotoFile", urlInputId:"setHeroPhoto", previewId:"setHeroPhotoPreview",
     statusId:"setHeroPhotoStatus", clearBtnId:"setHeroPhotoClear"
+  });
+  dishVideoPicker = Upload.wireVideoPicker({
+    fileInputId:"dishVideoFile", urlInputId:"dishVideo", previewId:"dishVideoPreview",
+    statusId:"dishVideoStatus", clearBtnId:"dishVideoClear"
   });
 } catch (err) {
   console.error("Erreur d'initialisation des sélecteurs de photo :", err);
@@ -541,16 +562,25 @@ document.getElementById("dishForm").addEventListener("submit", function(e){
     category: document.getElementById("dishCat").value,
     price: parseFloat(document.getElementById("dishPrice").value)||0,
     photo: document.getElementById("dishPhoto").value.trim(),
-    desc: document.getElementById("dishDesc").value.trim()
+    desc: document.getElementById("dishDesc").value.trim(),
+    video: document.getElementById("dishVideo").value.trim()
   };
-  var req = id ? API.updateDish(id, payload) : API.createDish(payload);
-  req.then(function(res){
+  if(dishVideoPicker.isBusy()){ showToast("La vidéo est encore en préparation, patiente quelques secondes."); return; }
+  var pending = dishVideoPicker.getPending();
+  if(pending) showToast("Envoi de la vidéo…");
+  var upload = pending ? API.uploadMedia(pending.blob) : Promise.resolve(null);
+  upload.then(function(up){
+    if(up && !up.ok){ showToast((up.data && up.data.error) || "Erreur lors de l'envoi de la vidéo."); return { stop:true }; }
+    if(up) payload.video = up.data.url;
+    return id ? API.updateDish(id, payload) : API.createDish(payload);
+  }).then(function(res){
+    if(res && res.stop) return;
     if(!res.ok){ showToast((res.data && res.data.error) || "Erreur lors de l'enregistrement."); return; }
     return loadAll().then(function(){
       document.getElementById("dishForm").reset(); document.getElementById("dishId").value="";
       document.getElementById("dishFormTitle").textContent = "Ajouter un plat";
       document.getElementById("dishFormCancel").hidden = true;
-      dishPhotoPicker.refresh();
+      dishPhotoPicker.refresh(); dishVideoPicker.refresh();
       renderDishAdminList(); renderCarte(); renderAccueil();
       showToast("Plat enregistré.");
     });
@@ -559,7 +589,7 @@ document.getElementById("dishForm").addEventListener("submit", function(e){
 document.getElementById("dishFormCancel").addEventListener("click", function(){
   document.getElementById("dishForm").reset(); document.getElementById("dishId").value="";
   document.getElementById("dishFormTitle").textContent = "Ajouter un plat";
-  dishPhotoPicker.refresh();
+  dishPhotoPicker.refresh(); dishVideoPicker.refresh();
   this.hidden = true;
 });
 document.getElementById("dishAdminList").addEventListener("click", function(e){
@@ -570,6 +600,8 @@ document.getElementById("dishAdminList").addEventListener("click", function(e){
     document.getElementById("dishId").value=d.id; document.getElementById("dishName").value=d.name;
     document.getElementById("dishCat").value=d.category; document.getElementById("dishPrice").value=d.price;
     document.getElementById("dishPhoto").value=d.photo||""; document.getElementById("dishDesc").value=d.desc||"";
+    document.getElementById("dishVideo").value=d.video||"";
+    dishVideoPicker.refresh();
     dishPhotoPicker.refresh();
     document.getElementById("dishFormTitle").textContent = "Modifier « "+d.name+" »";
     document.getElementById("dishFormCancel").hidden = false;
@@ -668,6 +700,28 @@ document.getElementById("settingsForm").addEventListener("submit", function(e){
     return loadAll().then(function(){ renderBanner(); renderAccueil(); showToast("Réglages enregistrés."); });
   }).catch(function(){ showToast("Impossible de contacter le serveur."); });
 });
+
+/* ============ VIDÉOS DES PLATS ============ */
+function closeVideo(){
+  document.getElementById("videoModal").hidden = true;
+  document.getElementById("videoModalFrame").src = ""; // arrête la lecture
+}
+document.addEventListener("click", function(e){
+  var btn = e.target.closest("[data-video]"); if(!btn) return;
+  var d = STATE.dishes.filter(function(x){return x.id===btn.dataset.video;})[0];
+  if(!d || !d.video) return;
+  var yt = youTubeId(d.video), ys = youTubeShortId(d.video), tk = tikTokId(d.video), src = "", vertical = false;
+  if(yt){ src = "https://www.youtube.com/embed/"+yt+"?autoplay=1"; }
+  else if(ys){ src = "https://www.youtube.com/embed/"+ys+"?autoplay=1"; vertical = true; }
+  else if(tk){ src = "https://www.tiktok.com/embed/v2/"+tk; vertical = true; }
+  if(!src){ window.open(d.video, "_blank", "noopener"); return; } // lien court ou autre site : ouvert dans un nouvel onglet
+  document.getElementById("videoModalBox").classList.toggle("vertical", vertical);
+  document.getElementById("videoModalFrame").src = src;
+  document.getElementById("videoModal").hidden = false;
+});
+document.getElementById("videoModalClose").addEventListener("click", closeVideo);
+document.getElementById("videoModal").addEventListener("click", function(e){ if(e.target.id==="videoModal") closeVideo(); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape" && !document.getElementById("videoModal").hidden) closeVideo(); });
 
 /* ============ DÉMARRAGE ============ */
 document.getElementById("year").textContent = new Date().getFullYear();

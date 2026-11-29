@@ -32,6 +32,7 @@ p{margin:0 0 1em;}
 .pill-tag{display:inline-block;font-size:11px;letter-spacing:.04em;font-weight:700;color:var(--aubergine);
   background:var(--cream-deep);border-radius:var(--radius-pill);padding:3px 10px;}
 :focus-visible{outline:2.5px solid var(--terracotta);outline-offset:2px;}
+[hidden]{display:none !important;} /* un élément marqué "hidden" reste toujours caché (bannière, pastille du panier...) */
 .view{display:none;}
 .view.active{display:block;}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;}}
@@ -293,3 +294,21 @@ footer a{color:#E7D9C6;font-size:14px;}
   color:#fff;padding:12px 22px;border-radius:var(--radius-pill);font-size:14px;font-weight:600;z-index:80;
   opacity:0;transition:all .25s ease;pointer-events:none;}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ---------- 20. VIDÉOS DES PLATS ---------- */
+.video-btn{display:inline-flex;align-items:center;gap:6px;margin:8px 0 4px;padding:6px 12px;border-radius:var(--radius-pill);
+  border:1.5px solid var(--terracotta);background:transparent;color:var(--terracotta);font-size:12.5px;font-weight:700;}
+.video-btn:hover{background:var(--terracotta);color:#fff;}
+.video-btn svg{width:12px;height:12px;}
+.video-modal{position:fixed;inset:0;z-index:90;background:rgba(43,27,18,.8);display:flex;align-items:center;justify-content:center;padding:16px;}
+.video-modal[hidden]{display:none;}
+.video-modal-box{position:relative;width:min(900px,100%);aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;}
+.video-modal-box.vertical{width:min(340px,100%);aspect-ratio:9/16;max-height:88vh;}
+.video-modal-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+/* Clips envoyés depuis l'espace pro : s'affichent à la place de la photo, en boucle et sans son */
+.hero-media video,.feature-media video,.card-media video,.menu-thumb video,.photo-preview video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.preview-link{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:var(--terracotta);}
+.video-modal-close{position:absolute;top:8px;right:8px;z-index:2;width:34px;height:34px;border-radius:50%;border:none;
+  background:rgba(0,0,0,.6);color:#fff;font-size:15px;}

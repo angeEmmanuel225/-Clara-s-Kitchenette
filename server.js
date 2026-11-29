@@ -14,6 +14,10 @@ app.use(cors()); // autorise les appels depuis n'importe quelle origine (utile e
 // Les photos envoyées depuis le téléphone/ordinateur sont compressées côté navigateur
 // (~550 Ko max) puis encodées en base64 avant d'être stockées comme un texte dans MongoDB.
 // La limite ci-dessous laisse une marge confortable tout en protégeant le serveur gratuit.
+// Les clips vidéo ont leur propre limite (plus grande) : cette route passe AVANT la limite générale.
+app.use("/api/media", express.json({ limit: "9mb" }), require("./routes/media"), (err, req, res, next) => {
+  res.status(413).json({ error: "Vidéo trop lourde (6 Mo maximum). Raccourcis-la à quelques secondes." });
+});
 app.use(express.json({ limit: "3mb" }));
 
 // Fichiers du site (HTML / CSS / JS) — servis tels quels

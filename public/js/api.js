@@ -49,6 +49,19 @@ var API = {};
   API.createReview = function (r) { return request("/api/reviews", "POST", r, false); }; // public, sans mot de passe
   API.deleteReview = function (id) { return request("/api/reviews/" + id, "DELETE", undefined, true); };
 
+  /* ---------- Clips vidéo ---------- */
+  // Envoie un clip (déjà compressé) et renvoie { ok, data: { url: "/api/media/..." } }
+  API.uploadMedia = function (blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("Lecture de la vidéo impossible.")); };
+      reader.onload = function () {
+        request("/api/media", "POST", { contentType: blob.type, data: reader.result }, true).then(resolve, reject);
+      };
+      reader.readAsDataURL(blob);
+    });
+  };
+
   /* ---------- Codes promo ---------- */
   API.getPromoCodes = function () { return request("/api/promocodes", "GET", undefined, true); };
   API.createPromoCode = function (p) { return request("/api/promocodes", "POST", p, true); };

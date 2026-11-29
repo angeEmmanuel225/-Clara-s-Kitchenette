@@ -13,6 +13,7 @@ const dishSchema = new mongoose.Schema(
     },
     price: { type: Number, required: true, min: 0 },
     photo: { type: String, default: "", trim: true },
+    video: { type: String, default: "", trim: true }, // clip envoyé ("/api/media/...") ou lien YouTube/TikTok
     desc: { type: String, default: "", trim: true, maxlength: 300 },
     featured: { type: Boolean, default: false },
   },
