@@ -433,6 +433,30 @@
 </a>
 <div class="toast" id="toast"></div>
 
+<!-- Fiche détaillée d'un plat (s'ouvre quand on clique sur un plat) -->
+<div class="dish-modal" id="dishModal" hidden>
+  <div class="dish-modal-box" role="dialog" aria-modal="true" aria-labelledby="dishModalName">
+    <button type="button" class="dish-modal-close" id="dishModalClose" aria-label="Fermer">✕</button>
+    <div class="dish-modal-media" id="dishModalMedia"></div>
+    <div class="dish-modal-thumbs" id="dishModalThumbs"></div>
+    <div class="dish-modal-body">
+      <span class="eyebrow" id="dishModalCat"></span>
+      <h2 id="dishModalName"></h2>
+      <div class="dish-modal-price" id="dishModalPrice"></div>
+      <p class="dish-modal-desc" id="dishModalDesc"></p>
+      <div id="dishModalLink"></div>
+      <div class="dish-modal-actions">
+        <div class="qty-stepper">
+          <button type="button" id="dishModalMinus" aria-label="Retirer une part">−</button>
+          <span id="dishModalQty">0</span>
+          <button type="button" id="dishModalPlus" aria-label="Ajouter une part">+</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="dishModalOrder">Voir ma commande</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Fenêtre vidéo (s'ouvre quand on clique sur « Voir la vidéo » d'un plat) -->
 <div class="video-modal" id="videoModal" hidden>
   <div class="video-modal-box" id="videoModalBox">

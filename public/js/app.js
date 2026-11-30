@@ -165,13 +165,14 @@ function renderAccueil(){
       '<div class="feature-body"><span class="eyebrow">'+esc(featured.category)+'</span>'+
       '<h3>'+esc(featured.name)+'</h3><p>'+esc(featured.desc)+'</p>'+videoBtn(featured)+
       '<div class="feature-price">'+euros(featured.price)+'</div>'+
-      '<a href="#carte" class="btn btn-primary btn-sm">Commander ce plat</a></div>';
-  } else { fb.innerHTML = ""; }
+      '<button type="button" class="btn btn-primary btn-sm" data-open-dish="'+featured.id+'">Voir le plat</button></div>';
+    fb.setAttribute("data-open-dish", featured.id);
+  } else { fb.innerHTML = ""; fb.removeAttribute("data-open-dish"); }
 
   document.getElementById("homeDishes").innerHTML = STATE.dishes.slice(0,3).map(function(d){
-    return '<div class="card"><div class="card-media">'+mediaBlock(d.photo,d.name,categoryAccent(d.category),d.video)+'</div>'+
+    return '<div class="card" data-open-dish="'+d.id+'"><div class="card-media">'+mediaBlock(d.photo,d.name,categoryAccent(d.category),d.video)+'</div>'+
       '<div class="card-body"><h3>'+esc(d.name)+'</h3><p>'+esc(d.desc)+'</p>'+videoBtn(d)+
-      '<div class="card-foot"><span class="price-tag">'+euros(d.price)+'</span><a href="#carte" class="btn btn-outline btn-sm">Voir</a></div></div></div>';
+      '<div class="card-foot"><span class="price-tag">'+euros(d.price)+'</span><button type="button" class="btn btn-outline btn-sm" data-open-dish="'+d.id+'">Voir</button></div></div></div>';
   }).join("");
 
   var homeTutos = STATE.tutorials.slice(0,3);
@@ -205,7 +206,7 @@ function renderCarte(){
   ml.innerHTML = list.map(function(d){
     var inCart = STATE.cart.filter(function(c){return c.id===d.id;})[0];
     var qty = inCart ? inCart.qty : 0;
-    return '<div class="menu-row" data-id="'+d.id+'">'+
+    return '<div class="menu-row" data-id="'+d.id+'" data-open-dish="'+d.id+'">'+
       '<div class="menu-thumb">'+mediaBlock(d.photo,d.name,categoryAccent(d.category),d.video)+'</div>'+
       '<div class="menu-info"><h3>'+esc(d.name)+' <span class="pill-tag">'+esc(d.category)+'</span></h3><p>'+esc(d.desc)+'</p>'+videoBtn(d)+'</div>'+
       '<div class="menu-price">'+euros(d.price)+'</div>'+
@@ -751,6 +752,75 @@ document.addEventListener("click", function(e){
 document.getElementById("videoModalClose").addEventListener("click", closeVideo);
 document.getElementById("videoModal").addEventListener("click", function(e){ if(e.target.id==="videoModal") closeVideo(); });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape" && !document.getElementById("videoModal").hidden) closeVideo(); });
+
+/* ============ FICHE DÉTAILLÉE D'UN PLAT ============ */
+var openDishId = null;
+function dishById(id){ return STATE.dishes.filter(function(x){return x.id===id;})[0]; }
+function cartQty(id){ var it = STATE.cart.filter(function(c){return c.id===id;})[0]; return it ? it.qty : 0; }
+function showDishMedia(d, which){
+  var box = document.getElementById("dishModalMedia");
+  if(which === "clip"){
+    box.innerHTML = '<video src="'+esc(d.video)+'"'+(d.photo?' poster="'+esc(d.photo)+'"':'')+' autoplay muted loop playsinline controls></video>';
+  } else if(d.photo){
+    box.innerHTML = '<img src="'+esc(d.photo)+'" alt="'+esc(d.name)+'">';
+  } else {
+    box.innerHTML = '<span class="thumb-fallback">'+plateIcon()+'</span>';
+  }
+  document.querySelectorAll("#dishModalThumbs button").forEach(function(b){ b.classList.toggle("on", b.dataset.show === which); });
+}
+function openDish(id){
+  var d = dishById(id); if(!d) return;
+  openDishId = id;
+  var hasClip = isClip(d.video);
+  document.getElementById("dishModalCat").textContent = d.category;
+  document.getElementById("dishModalName").textContent = d.name;
+  document.getElementById("dishModalPrice").textContent = euros(d.price);
+  document.getElementById("dishModalDesc").textContent = d.desc || "";
+  document.getElementById("dishModalLink").innerHTML = videoBtn(d); // lien YouTube / TikTok, s'il y en a un
+  document.getElementById("dishModalThumbs").innerHTML = (hasClip && d.photo)
+    ? '<button type="button" data-show="clip" aria-label="Voir la vidéo"><video src="'+esc(d.video)+'" muted playsinline preload="metadata"></video><span>▶</span></button>'+
+      '<button type="button" data-show="photo" aria-label="Voir la photo"><img src="'+esc(d.photo)+'" alt=""></button>'
+    : "";
+  showDishMedia(d, hasClip ? "clip" : "photo");
+  document.getElementById("dishModalQty").textContent = cartQty(id);
+  document.getElementById("dishModal").hidden = false;
+  document.body.classList.add("modal-open");
+}
+function closeDish(){
+  if(document.getElementById("dishModal").hidden) return;
+  document.getElementById("dishModal").hidden = true;
+  document.getElementById("dishModalMedia").innerHTML = ""; // arrête la vidéo
+  document.body.classList.remove("modal-open");
+  openDishId = null;
+}
+function changeDishQty(delta){
+  var d = dishById(openDishId); if(!d) return;
+  var item = STATE.cart.filter(function(c){return c.id===d.id;})[0];
+  if(delta > 0){ if(item) item.qty++; else STATE.cart.push({id:d.id,name:d.name,price:d.price,qty:1}); }
+  else if(item){ item.qty--; if(item.qty<=0) STATE.cart = STATE.cart.filter(function(c){return c.id!==d.id;}); }
+  document.getElementById("dishModalQty").textContent = cartQty(d.id);
+  updateCartCount(); renderCarte();
+}
+// Un clic sur un plat ouvre sa fiche ; les boutons + / − / vidéo et les liens gardent leur rôle.
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-open-dish]"); if(!el) return;
+  var ctrl = e.target.closest("button, a, input, .qty-stepper");
+  if(ctrl && ctrl !== el && !ctrl.hasAttribute("data-open-dish")) return;
+  openDish(el.getAttribute("data-open-dish"));
+});
+document.getElementById("dishModalThumbs").addEventListener("click", function(e){
+  var b = e.target.closest("[data-show]"); if(b) showDishMedia(dishById(openDishId), b.dataset.show);
+});
+document.getElementById("dishModalPlus").addEventListener("click", function(){ changeDishQty(1); });
+document.getElementById("dishModalMinus").addEventListener("click", function(){ changeDishQty(-1); });
+document.getElementById("dishModalOrder").addEventListener("click", function(){ closeDish(); openCart(); });
+document.getElementById("dishModalClose").addEventListener("click", closeDish);
+document.getElementById("dishModal").addEventListener("click", function(e){ if(e.target.id==="dishModal") closeDish(); });
+// Échap ferme d'abord la vidéo si elle est ouverte par-dessus, puis la fiche
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape" && document.getElementById("videoModal").hidden) closeDish();
+}, true);
+window.addEventListener("hashchange", closeDish);
 
 /* ============ DÉMARRAGE ============ */
 document.getElementById("year").textContent = new Date().getFullYear();
