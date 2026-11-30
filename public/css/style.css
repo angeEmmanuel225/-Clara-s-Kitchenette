@@ -312,3 +312,9 @@ footer a{color:#E7D9C6;font-size:14px;}
   font-size:12px;font-weight:700;color:var(--terracotta);}
 .video-modal-close{position:absolute;top:8px;right:8px;z-index:2;width:34px;height:34px;border-radius:50%;border:none;
   background:rgba(0,0,0,.6);color:#fff;font-size:15px;}
+
+/* ---------- 21. PLAT À LA UNE (espace pro) ---------- */
+.star-action.on{color:var(--gold);border-color:var(--gold);}
+.star-action:hover{color:var(--gold);border-color:var(--gold);}
+.admin-list-item.is-une{border-color:var(--gold);}
+.une-badge{font-size:11px;font-weight:700;color:var(--terracotta);margin-left:6px;}

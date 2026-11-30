@@ -354,6 +354,22 @@
                     </div>
                   </div>
                 </div>
+                <div class="field field-full">
+                  <label>Vidéo d'accueil (quelques secondes, facultatif — remplace la photo)</label>
+                  <div class="photo-picker">
+                    <div class="photo-preview empty" id="setHeroVideoPreview"></div>
+                    <div class="photo-picker-main">
+                      <div class="photo-picker-row">
+                        <label class="btn btn-outline btn-sm file-btn">Choisir une vidéo
+                          <input type="file" accept="video/*" id="setHeroVideoFile" hidden>
+                        </label>
+                        <button type="button" class="link-btn" id="setHeroVideoClear" hidden>Retirer</button>
+                      </div>
+                      <span class="photo-status" id="setHeroVideoStatus"></span>
+                      <input id="setHeroVideo" hidden>
+                    </div>
+                  </div>
+                </div>
                 <div class="field field-full"><label for="setAbout">Texte « Service & À propos »</label><textarea id="setAbout"></textarea></div>
                 <div class="field field-full"><label for="setBannerText">Texte de la bannière de promotion (vide = pas de bannière)</label><input id="setBannerText" placeholder="-10% ce week-end avec le code WEEKEND10 !"></div>
                 <div class="field"><label for="setBannerStart">Du</label><input id="setBannerStart" type="date"></div>

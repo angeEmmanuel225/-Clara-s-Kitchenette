@@ -14,6 +14,7 @@ const settingsSchema = new mongoose.Schema(
         "Togo, Côte d'Ivoire, Mali, Burkina Faso — et quelques classiques d'Europe. Préparé maison à Lyon, livré partout en France.",
     },
     heroPhoto: { type: String, default: "" },
+    heroVideo: { type: String, default: "" }, // clip envoyé depuis l'espace pro ("/api/media/...")
     bannerText: { type: String, default: "" },
     bannerStart: { type: String, default: "" },
     bannerEnd: { type: String, default: "" },

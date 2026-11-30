@@ -13,7 +13,7 @@ var DEFAULT_SETTINGS = {
   tiktok: "@claras.kitchenette",
   heroTitle: "Les saveurs d'Afrique, cuisinées avec amour",
   heroSub: "Togo, Côte d'Ivoire, Mali, Burkina Faso — et quelques classiques d'Europe. Préparé maison à Lyon, livré partout en France.",
-  heroPhoto: "",
+  heroPhoto: "", heroVideo: "",
   bannerText: "", bannerStart: "", bannerEnd: "",
   about: "Clara's Kitchenette prépare, à la commande, des plats togolais, ivoiriens, maliens et burkinabés — avec quelques classiques européens en clin d'œil. Chaque part est cuisinée maison à Lyon puis livrée avec soin partout en France."
 };
@@ -151,7 +151,7 @@ function renderAccueil(){
   document.getElementById("heroTitle").textContent = STATE.settings.heroTitle;
   document.getElementById("heroSub").textContent = STATE.settings.heroSub;
   document.getElementById("heroCityBadge").textContent = (STATE.settings.ville||"LYON").toUpperCase();
-  document.getElementById("heroMedia").innerHTML = mediaBlock(STATE.settings.heroPhoto, "Clara's Kitchenette", "linear-gradient(135deg,var(--gold),var(--terracotta))");
+  document.getElementById("heroMedia").innerHTML = mediaBlock(STATE.settings.heroPhoto, "Clara's Kitchenette", "linear-gradient(135deg,var(--gold),var(--terracotta))", STATE.settings.heroVideo);
   document.getElementById("infoCity").textContent = (STATE.settings.ville||"Lyon") + " — livraison dans toute la France";
   document.getElementById("infoPhone").textContent = "0" + (STATE.settings.whatsapp||"").replace(/^33/,"").replace(/(\d{2})(?=\d)/g,"$1 ");
   document.getElementById("infoTiktok").textContent = STATE.settings.tiktok;
@@ -427,6 +427,7 @@ var dishPhotoPicker = { refresh: function(){} };
 var tutoPhotoPicker = { refresh: function(){} };
 var heroPhotoPicker = { refresh: function(){} };
 var dishVideoPicker = { refresh: function(){}, getPending: function(){ return null; }, isBusy: function(){ return false; } };
+var heroVideoPicker = { refresh: function(){}, getPending: function(){ return null; }, isBusy: function(){ return false; } };
 try {
   dishPhotoPicker = Upload.wirePicker({
     fileInputId:"dishPhotoFile", urlInputId:"dishPhoto", previewId:"dishPhotoPreview",
@@ -443,6 +444,10 @@ try {
   dishVideoPicker = Upload.wireVideoPicker({
     fileInputId:"dishVideoFile", urlInputId:"dishVideo", previewId:"dishVideoPreview",
     statusId:"dishVideoStatus", clearBtnId:"dishVideoClear"
+  });
+  heroVideoPicker = Upload.wireVideoPicker({
+    fileInputId:"setHeroVideoFile", urlInputId:"setHeroVideo", previewId:"setHeroVideoPreview",
+    statusId:"setHeroVideoStatus", clearBtnId:"setHeroVideoClear"
   });
 } catch (err) {
   console.error("Erreur d'initialisation des sélecteurs de photo :", err);
@@ -519,9 +524,14 @@ document.getElementById("adminTabs").addEventListener("click", function(e){
 });
 
 function renderDishAdminList(){
-  document.getElementById("dishAdminList").innerHTML = STATE.dishes.map(function(d){
-    return '<div class="admin-list-item"><div><strong>'+esc(d.name)+'</strong><div class="meta">'+esc(d.category)+' · '+euros(d.price)+'</div></div>'+
-      '<div class="admin-item-actions"><button class="icon-action" data-edit-dish="'+d.id+'" aria-label="Modifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>'+
+  // même règle que l'accueil : le plat étoilé, sinon le premier de la liste
+  var une = (STATE.dishes.filter(function(d){return d.featured;})[0] || STATE.dishes[0] || {}).id;
+  var hint = STATE.dishes.length ? '<p class="admin-note">Clique sur l\'étoile ★ d\'un plat pour l\'afficher « À la une » sur la page d\'accueil.</p>' : '';
+  document.getElementById("dishAdminList").innerHTML = hint + STATE.dishes.map(function(d){
+    var on = d.id === une;
+    return '<div class="admin-list-item'+(on?' is-une':'')+'"><div><strong>'+esc(d.name)+'</strong>'+(on?' <span class="une-badge">★ À la une</span>':'')+'<div class="meta">'+esc(d.category)+' · '+euros(d.price)+'</div></div>'+
+      '<div class="admin-item-actions"><button class="icon-action star-action'+(on?' on':'')+'" data-feature-dish="'+d.id+'" aria-label="Mettre à la une" title="Mettre à la une"><svg viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/></svg></button>'+
+      '<button class="icon-action" data-edit-dish="'+d.id+'" aria-label="Modifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>'+
       '<button class="icon-action" data-del-dish="'+d.id+'" aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg></button></div></div>';
   }).join("") || '<p style="color:var(--text-soft);">Aucun plat pour le moment.</p>';
 }
@@ -550,7 +560,8 @@ function fillSettingsForm(){
   document.getElementById("setBannerText").value = STATE.settings.bannerText||"";
   document.getElementById("setBannerStart").value = STATE.settings.bannerStart||"";
   document.getElementById("setBannerEnd").value = STATE.settings.bannerEnd||"";
-  heroPhotoPicker.refresh();
+  document.getElementById("setHeroVideo").value = STATE.settings.heroVideo||"";
+  heroPhotoPicker.refresh(); heroVideoPicker.refresh();
 }
 
 /* -- formulaire plat -- */
@@ -614,6 +625,15 @@ document.getElementById("dishAdminList").addEventListener("click", function(e){
       return loadAll().then(function(){ renderDishAdminList(); renderCarte(); renderAccueil(); showToast("Plat supprimé."); });
     }).catch(function(){ showToast("Impossible de contacter le serveur."); });
   }
+});
+
+/* -- choisir le plat à la une -- */
+document.getElementById("dishAdminList").addEventListener("click", function(e){
+  var star = e.target.closest("[data-feature-dish]"); if(!star) return;
+  API.setFeaturedDish(star.dataset.featureDish).then(function(res){
+    if(!res.ok){ showToast((res.data && res.data.error) || "Erreur lors du changement."); return; }
+    return loadAll().then(function(){ renderDishAdminList(); renderAccueil(); showToast("Plat mis à la une."); });
+  }).catch(function(){ showToast("Impossible de contacter le serveur."); });
 });
 
 /* -- formulaire tuto -- */
@@ -693,11 +713,20 @@ document.getElementById("settingsForm").addEventListener("submit", function(e){
     bannerText: document.getElementById("setBannerText").value.trim(),
     bannerStart: document.getElementById("setBannerStart").value,
     bannerEnd: document.getElementById("setBannerEnd").value,
-    about: document.getElementById("setAbout").value.trim()
+    about: document.getElementById("setAbout").value.trim(),
+    heroVideo: document.getElementById("setHeroVideo").value.trim()
   };
-  API.updateSettings(payload).then(function(res){
+  if(heroVideoPicker.isBusy()){ showToast("La vidéo est encore en préparation, patiente quelques secondes."); return; }
+  var pending = heroVideoPicker.getPending();
+  if(pending) showToast("Envoi de la vidéo…");
+  (pending ? API.uploadMedia(pending.blob) : Promise.resolve(null)).then(function(up){
+    if(up && !up.ok){ showToast((up.data && up.data.error) || "Erreur lors de l'envoi de la vidéo."); return { stop:true }; }
+    if(up) payload.heroVideo = up.data.url;
+    return API.updateSettings(payload);
+  }).then(function(res){
+    if(res && res.stop) return;
     if(!res.ok){ showToast((res.data && res.data.error) || "Erreur lors de l'enregistrement."); return; }
-    return loadAll().then(function(){ renderBanner(); renderAccueil(); showToast("Réglages enregistrés."); });
+    return loadAll().then(function(){ renderBanner(); renderAccueil(); fillSettingsForm(); showToast("Réglages enregistrés."); });
   }).catch(function(){ showToast("Impossible de contacter le serveur."); });
 });
 

@@ -56,4 +56,18 @@ router.delete("/:id", requireAdmin, async (req, res) => {
   }
 });
 
+// PUT /api/dishes/:id/featured — choisir le plat « À la une » (admin uniquement)
+// Un seul plat à la fois : tous les autres perdent leur étoile.
+router.put("/:id/featured", requireAdmin, async (req, res) => {
+  try {
+    const dish = await Dish.findById(req.params.id);
+    if (!dish) return res.status(404).json({ error: "Plat introuvable." });
+    await Dish.updateMany({}, { featured: false });
+    await Dish.findByIdAndUpdate(req.params.id, { featured: true });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: "Impossible de mettre ce plat à la une." });
+  }
+});
+
 module.exports = router;

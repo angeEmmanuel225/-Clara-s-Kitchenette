@@ -37,6 +37,7 @@ var API = {};
   API.createDish = function (dish) { return request("/api/dishes", "POST", dish, true); };
   API.updateDish = function (id, dish) { return request("/api/dishes/" + id, "PUT", dish, true); };
   API.deleteDish = function (id) { return request("/api/dishes/" + id, "DELETE", undefined, true); };
+  API.setFeaturedDish = function (id) { return request("/api/dishes/" + id + "/featured", "PUT", {}, true); };
 
   /* ---------- Tutos ---------- */
   API.getTutorials = function () { return request("/api/tutorials", "GET"); };
