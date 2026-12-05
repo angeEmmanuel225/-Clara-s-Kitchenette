@@ -35,6 +35,9 @@ app.get(["/", "/index.html"], async (req, res, next) => {
   } catch (e) { next(); }
 });
 
+// Politique de confidentialité (adresse demandée par Google AdSense pour le message de consentement)
+app.get("/confidentialite", (req, res) => res.sendFile(path.join(__dirname, "public", "confidentialite.html")));
+
 // Fichiers du site (HTML / CSS / JS) — servis tels quels
 app.use(express.static(path.join(__dirname, "public")));
 

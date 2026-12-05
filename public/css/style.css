@@ -415,3 +415,4 @@ body.ads-space-open .ad-anchor,body.ads-space-open .wa-float{display:none;}
 .as-check{font-size:14px;background:var(--white);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:4px;}
 .as-check .ok{color:#1E7A3C;}.as-check .ko{color:var(--text-soft);}
 .as-steps .btn{vertical-align:middle;}.as-steps .btn-outline:hover,.as-steps .btn-outline:focus{color:#fff;}
+.foot-legal{color:inherit;text-decoration:underline;text-underline-offset:2px;}

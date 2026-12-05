@@ -169,6 +169,14 @@
   if ($("menuList") && "MutationObserver" in window) new MutationObserver(function () { if (!carteBusy) carteZone(); }).observe($("menuList"), { childList: true });
   load();
 
+  // Lien « Gérer mes cookies » en bas de page : rouvre le message de consentement de Google
+  var fc = $("footConsent");
+  if (fc) fc.addEventListener("click", function (e) {
+    e.preventDefault();
+    if (window.googlefc && window.googlefc.showRevocationMessage) window.googlefc.showRevocationMessage();
+    else location.href = "/confidentialite";
+  });
+
   // Compteur de visites sans cookie : 1 page vue envoyée à chaque page ouverte.
   // Un appareil qui a ouvert l'espace pro n'est plus compté (tes propres visites ne gonflent pas les chiffres).
   var lastPv = "";
