@@ -371,6 +371,26 @@
     }).catch(function () { toast("Impossible de contacter le serveur."); });
   }
   $("adsenseForm").addEventListener("submit", function (e) { e.preventDefault(); saveConfig(); });
+  $("asSiteUrl").textContent = location.origin;
+  // Contrôle : ads.txt + balise meta + emplacements remplis
+  $("asCheck").addEventListener("click", function () {
+    var out = $("asCheckOut"); out.hidden = false; out.innerHTML = "Vérification…";
+    var c = lastConfig || {}, a = c.adsense || {}, pub = (a.client || "").replace(/^ca-/, "");
+    Promise.all([
+      fetch("/ads.txt", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }),
+      fetch("/", { cache: "no-store" }).then(function (r) { return r.text(); }).catch(function () { return ""; })
+    ]).then(function (t) {
+      var slots = Object.keys(a.slots || {}).filter(function (k) { return a.slots[k]; });
+      var rows = [
+        [!!pub, "Identifiant éditeur enregistré" + (pub ? " (" + esc(pub) + ")" : " : colle-le puis Enregistrer")],
+        [!!pub && t[0].indexOf(pub) >= 0, '<a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a> en ligne avec ton identifiant'],
+        [!!pub && t[1].indexOf('google-adsense-account" content="ca-' + pub) >= 0, "Balise meta présente sur la page d'accueil"],
+        [slots.length > 0, slots.length ? slots.length + " emplacement(s) avec un numéro de bloc" : "Aucun numéro de bloc (étape 6, après l'accord de Google)"],
+        [!!a.enabled, a.enabled ? "AdSense activé : les pubs Google s'affichent" : "AdSense pas encore activé (étape 7)"]
+      ];
+      out.innerHTML = rows.map(function (r) { return '<div class="' + (r[0] ? "ok" : "ko") + '">' + (r[0] ? "✓ " : "○ ") + r[1] + "</div>"; }).join("");
+    });
+  });
   $("adLevelSave").addEventListener("click", saveConfig);
   zoneChecks(["accueil", "carte"]);
 })();

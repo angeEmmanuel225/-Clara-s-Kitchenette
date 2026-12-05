@@ -471,9 +471,18 @@
     <pre class="ad-report" id="adReport" hidden></pre>
 
     <div class="admin-form">
-      <h4>Emplacements &amp; Google AdSense</h4>
-      <p class="text-note">Coche les emplacements autorisés. Pour Google AdSense : crée ton compte sur adsense.google.com, colle ton identifiant éditeur, puis le numéro d'un « bloc d'annonces » par emplacement. Le fichier <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a> se crée tout seul. Dans AdSense, active « Confidentialité et messages → Réglementations européennes » (obligatoire en Europe) et laisse les « annonces automatiques » désactivées.</p>
-      <form id="adsenseForm">
+      <h4>Google AdSense</h4>
+            <ol class="as-steps">
+              <li><b>Crée ton compte</b> sur <a href="https://adsense.google.com" target="_blank" rel="noopener">adsense.google.com</a> avec ton compte Google. Adresse du site à donner : <code id="asSiteUrl"></code></li>
+              <li><b>Colle ton identifiant éditeur</b> ci-dessous (AdSense → Compte → Paramètres → Informations sur le compte, forme <code>pub-1234…</code>), laisse « Activer » décoché, puis <b>Enregistrer</b>.</li>
+              <li><b>Relie le site</b> : dans AdSense → Sites → ton site, choisis « <b>Balise meta</b> » (ou « Extrait ads.txt »), clique <b>Valider</b>, puis <b>Demander un examen</b>. Le site ajoute déjà la balise et le fichier tout seul : tu n'as rien à coller. Bouton de contrôle : <button type="button" class="btn btn-outline btn-sm" id="asCheck">Vérifier mon site</button></li>
+              <li><b>Consentement (obligatoire en Europe)</b> : AdSense → Confidentialité et messages → Réglementations européennes → crée et <b>publie</b> le message.</li>
+              <li><b>Attends l'accord de Google</b> (de quelques jours à quelques semaines). Pendant ce temps, laisse « Activer » décoché.</li>
+              <li><b>Une fois accepté</b> : AdSense → Annonces → Par bloc d'annonces → <b>Annonces display</b> (format « Responsif »). Crée un bloc par emplacement (ou un seul utilisé partout), copie le nombre après <code>data-ad-slot=</code> et colle-le dans les cases ci-dessous. Pour le bandeau en bas d'écran, crée un bloc display « Horizontal ».</li>
+              <li><b>Coche « Activer Google AdSense »</b> et Enregistrer. Laisse les « Annonces automatiques » <b>désactivées</b> dans AdSense : le site place déjà les pubs.</li>
+            </ol>
+            <div class="as-check" id="asCheckOut" hidden></div>
+            <form id="adsenseForm">
         <div class="form-grid">
           <div class="field"><label for="asClient">Identifiant éditeur AdSense</label><input id="asClient" placeholder="ca-pub-1234567890123456"></div>
           <div class="field"><label class="ad-check"><input type="checkbox" id="asEnabled"> Activer Google AdSense</label></div>
@@ -525,7 +534,7 @@
   </div>
   <div class="wrap foot-bottom">
     <span><button type="button" class="ads-key" id="adsKey" tabindex="-1" aria-hidden="true">©</button> <span id="year"></span> Clara's Kitchenette — Lyon, France</span>
-    <span>Site créé par SOLUVA</span>
+    <span>Site créé avec Claude</span>
   </div>
 </footer>
 

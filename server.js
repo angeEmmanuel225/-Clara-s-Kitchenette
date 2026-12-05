@@ -20,6 +20,21 @@ app.use("/api/media", express.json({ limit: "9mb" }), require("./routes/media"),
 });
 app.use(express.json({ limit: "3mb" }));
 
+// Page d'accueil : on y ajoute la balise de validation Google AdSense quand l'identifiant est renseigné
+// dans l'espace pubs (méthode « balise meta » proposée par AdSense pour relier le site).
+const fs = require("fs");
+const INDEX_FILE = path.join(__dirname, "public", "index.html");
+let indexCache = null;
+app.get(["/", "/index.html"], async (req, res, next) => {
+  try {
+    if (!indexCache) indexCache = fs.readFileSync(INDEX_FILE, "utf8");
+    const c = await require("./routes/ads").config();
+    const client = c && c.adsense && /^ca-pub-\d{10,20}$/.test(c.adsense.client || "") ? c.adsense.client : "";
+    const html = client ? indexCache.replace("<head>", '<head>\n<meta name="google-adsense-account" content="' + client + '">') : indexCache;
+    res.set("Cache-Control", "no-cache").type("html").send(html);
+  } catch (e) { next(); }
+});
+
 // Fichiers du site (HTML / CSS / JS) — servis tels quels
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -35,6 +50,17 @@ app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/settings", require("./routes/settings"));
 app.use("/api/promocodes", require("./routes/promocodes"));
 app.use("/api/admin", require("./routes/admin"));
+app.use("/api/ads", require("./routes/ads")); // publicités (partenaires + Google AdSense)
+
+// ads.txt : déclare à Google que les annonces du site sont bien celles de Clara (si AdSense est configuré)
+app.get("/ads.txt", async (req, res) => {
+  try {
+    const c = await require("./routes/ads").config();
+    res.type("text/plain").set("Cache-Control", "public, max-age=3600");
+    if (!c.adsense || !c.adsense.client) return res.status(404).send("# Aucune régie publicitaire configurée\n");
+    res.send("google.com, " + c.adsense.client.replace(/^ca-/, "") + ", DIRECT, f08c47fec0942fa0\n");
+  } catch (e) { res.status(500).type("text/plain").send(""); }
+});
 
 if (!MONGODB_URI) {
   console.error("ERREUR : la variable d'environnement MONGODB_URI n'est pas définie.");
