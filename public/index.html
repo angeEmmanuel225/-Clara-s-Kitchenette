@@ -107,6 +107,7 @@
     <div class="wrap">
       <div class="section-head"><h2>À la une</h2></div>
       <div class="feature" id="featureBlock"></div>
+      <aside class="ad-zone" data-ad-zone="accueil" data-ad-level="maximum" hidden></aside>
     </div>
   </section>
 
@@ -114,6 +115,7 @@
     <div class="wrap">
       <div class="section-head"><h2>Nos essentiels</h2><a href="#carte">Toute la carte</a></div>
       <div class="grid grid-3" id="homeDishes"></div>
+      <aside class="ad-zone" data-ad-zone="accueil" hidden></aside>
     </div>
   </section>
 
@@ -121,6 +123,7 @@
     <div class="wrap">
       <div class="section-head"><h2>Derniers tutos</h2><a href="#tutos">Tous les tutos</a></div>
       <div class="grid grid-3" id="homeTutos"></div>
+      <aside class="ad-zone" data-ad-zone="accueil" data-ad-level="equilibre" hidden></aside>
     </div>
   </section>
 
@@ -149,7 +152,9 @@
     <div class="wrap">
       <div class="section-head"><h2>Tutos & recettes</h2></div>
       <div id="tutoDetailWrap"></div>
+      <aside class="ad-zone" data-ad-zone="tutos" data-ad-level="equilibre" hidden></aside>
       <div class="grid grid-3" id="tutoGrid"></div>
+      <aside class="ad-zone" data-ad-zone="tutos" hidden></aside>
     </div>
   </section>
 </main>
@@ -162,6 +167,7 @@
         <h2>Service & livraison</h2>
         <p id="aboutText">Clara's Kitchenette prépare, à la commande, des plats togolais, ivoiriens, maliens et burkinabés — avec quelques classiques européens en clin d'œil. Chaque part est cuisinée maison à Lyon puis livrée avec soin partout en France.</p>
         <div class="faq" id="faqList"></div>
+        <aside class="ad-zone" data-ad-zone="apropos" hidden></aside>
       </div>
       <div>
         <div class="info-block">
@@ -175,6 +181,7 @@
           <h3>Bon à savoir</h3>
           <p class="text-note">Les commandes sont confirmées par WhatsApp (créneau, adresse, paiement). Un plat contient ou peut contenir des arachides, du gluten ou des fruits de mer selon la recette — n'hésite pas à demander le détail d'un plat avant de commander si tu as une allergie.</p>
         </div>
+        <aside class="ad-zone" data-ad-zone="apropos" data-ad-level="equilibre" hidden></aside>
       </div>
     </div>
   </section>
@@ -196,7 +203,9 @@
           <button class="btn btn-primary" type="submit">Publier mon avis</button>
         </form>
       </div>
+      <aside class="ad-zone" data-ad-zone="avis" data-ad-level="maximum" hidden></aside>
       <div id="reviewList"></div>
+      <aside class="ad-zone" data-ad-zone="avis" hidden></aside>
     </div>
   </section>
 </main>
@@ -380,10 +389,102 @@
           </div>
           <div class="admin-note">Pense à compléter tes mentions légales (SIRET, adresse de l'établissement si tu en as une) avant l'ouverture publique du site — elles ne sont pas générées automatiquement ici.</div>
         </div>
+
       </div>
     </div>
   </section>
 </main>
+
+<!-- ================= ESPACE PUBS (caché) =================
+     S'ouvre en appuyant sur le « © » en bas de page, puis avec le mot de passe ADS_PASSCODE (variable Render).
+     Clara ne le voit pas dans son espace pro. -->
+<div class="ads-space" id="adsSpace" hidden>
+  <div class="ads-space-head">
+    <strong>Espace publicités</strong>
+    <span>
+      <button type="button" class="btn btn-outline btn-sm" id="adsLogout" hidden>Se déconnecter</button>
+      <button type="button" class="icon-btn" id="adsClose" aria-label="Fermer">✕</button>
+    </span>
+  </div>
+  <div class="ads-space-body">
+    <form class="ads-login" id="adsLogin">
+      <h3>Accès réservé</h3>
+      <div class="field"><label for="adsPass">Mot de passe</label><input id="adsPass" type="password" autocomplete="current-password" required></div>
+      <p class="ads-login-err" id="adsLoginErr"></p>
+      <button class="btn btn-primary btn-block" type="submit">Entrer</button>
+    </form>
+    <div id="adsPanel" hidden>
+    <p class="admin-note">Les publicités sont toujours placées <strong>entre deux contenus</strong> et marquées « Publicité ». Jamais de fenêtre qui surgit, jamais de son, jamais dans le panier, les fiches des plats ou l'espace pro. Tes partenaires passent en premier ; Google AdSense remplit les emplacements libres.</p>
+
+    <div class="admin-form">
+      <h4>Visites &amp; gains estimés</h4>
+      <p class="text-note">Compteur sans cookie : seul le nombre de pages vues par jour est enregistré (aucune donnée sur les visiteurs). Les appareils qui ont ouvert cet espace ou l'espace pro ne sont pas comptés.</p>
+      <div class="ad-stats" id="adStats"><p class="text-note">Chargement…</p></div>
+    </div>
+
+    <div class="admin-form">
+      <h4>Nombre de publicités</h4>
+      <div class="ad-levels" id="adLevels">
+        <label class="ad-level"><input type="radio" name="adLevel" value="discret"> <span><strong>Discret</strong> — 1 pub par page. Le plus confortable pour les clients.</span></label>
+        <label class="ad-level"><input type="radio" name="adLevel" value="equilibre"> <span><strong>Équilibré</strong> — 2 à 3 pubs par page, 1 tous les 6 plats sur la carte. Environ ×1,8 de gains.</span></label>
+        <label class="ad-level"><input type="radio" name="adLevel" value="maximum"> <span><strong>Maximum</strong> — jusqu'à 4 pubs par page, 1 tous les 4 plats et un petit bandeau en bas d'écran (fermable). Environ ×2,5 de gains, mais plus gênant pour les clients.</span></label>
+      </div>
+      <button class="btn btn-primary btn-sm mt-sm" type="button" id="adLevelSave">Enregistrer</button>
+    </div>
+    <div class="admin-form">
+      <h4 id="adFormTitle">Ajouter un partenaire</h4>
+      <p class="text-note">Une pub que tu vends toi-même (épicerie africaine, coiffeuse, traiteur, salle de fête, envoi de colis…). Aucun cookie : on compte seulement les affichages et les clics pour ton bilan.</p>
+      <form id="adForm">
+        <input type="hidden" id="adId">
+        <div class="form-grid">
+          <div class="field"><label for="adAdvertiser">Nom de l'annonceur</label><input id="adAdvertiser" maxlength="60" required placeholder="Épicerie Afro Lyon"></div>
+          <div class="field"><label for="adLink">Lien (site, Instagram, WhatsApp…)</label><input id="adLink" type="url" required placeholder="https://…"></div>
+          <div class="field field-full"><label for="adText">Petit texte (140 caractères)</label><input id="adText" maxlength="140" placeholder="Gombo, gari, piment frais… -10 % avec le code CLARA"></div>
+          <div class="field"><label for="adCta">Texte du bouton</label><input id="adCta" maxlength="30" placeholder="Découvrir"></div>
+          <div class="field"><label for="adStart">Du</label><input id="adStart" type="date"></div>
+          <div class="field"><label for="adEnd">Au (inclus)</label><input id="adEnd" type="date"></div>
+          <div class="field field-full">
+            <label>Image (format paysage)</label>
+            <div class="photo-picker">
+              <div class="photo-preview empty" id="adPhotoPreview"></div>
+              <div class="photo-picker-main">
+                <div class="photo-picker-row">
+                  <label class="btn btn-outline btn-sm file-btn">Choisir une image
+                    <input type="file" accept="image/*" id="adPhotoFile" hidden>
+                  </label>
+                  <button type="button" class="link-btn" id="adPhotoClear" hidden>Retirer</button>
+                </div>
+                <span class="photo-status" id="adPhotoStatus"></span>
+                <input id="adPhoto" class="url-fallback" placeholder="ou coller un lien (URL)">
+              </div>
+            </div>
+          </div>
+          <div class="field field-full"><label>Où l'afficher</label><div class="ad-checks" id="adZonesChecks"></div></div>
+          <div class="field"><label class="ad-check"><input type="checkbox" id="adActive" checked> Active</label></div>
+        </div>
+        <button class="btn btn-primary btn-sm mt-sm" type="submit">Enregistrer la publicité</button>
+        <button class="btn btn-outline btn-sm mt-sm" type="button" id="adCancel" hidden>Annuler</button>
+      </form>
+    </div>
+    <h4>Tes partenaires</h4>
+    <div id="adList"></div>
+    <pre class="ad-report" id="adReport" hidden></pre>
+
+    <div class="admin-form">
+      <h4>Emplacements &amp; Google AdSense</h4>
+      <p class="text-note">Coche les emplacements autorisés. Pour Google AdSense : crée ton compte sur adsense.google.com, colle ton identifiant éditeur, puis le numéro d'un « bloc d'annonces » par emplacement. Le fichier <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a> se crée tout seul. Dans AdSense, active « Confidentialité et messages → Réglementations européennes » (obligatoire en Europe) et laisse les « annonces automatiques » désactivées.</p>
+      <form id="adsenseForm">
+        <div class="form-grid">
+          <div class="field"><label for="asClient">Identifiant éditeur AdSense</label><input id="asClient" placeholder="ca-pub-1234567890123456"></div>
+          <div class="field"><label class="ad-check"><input type="checkbox" id="asEnabled"> Activer Google AdSense</label></div>
+        </div>
+        <div class="form-grid" id="asZones"></div>
+        <button class="btn btn-primary btn-sm mt-sm" type="submit">Enregistrer</button>
+      </form>
+    </div>
+    </div>
+  </div>
+</div>
 
 <!-- ================= CART DRAWER ================= -->
 <div class="cart-overlay" id="cartOverlay"></div>
@@ -423,7 +524,7 @@
     </div>
   </div>
   <div class="wrap foot-bottom">
-    <span>© <span id="year"></span> Clara's Kitchenette — Lyon, France</span>
+    <span><button type="button" class="ads-key" id="adsKey" tabindex="-1" aria-hidden="true">©</button> <span id="year"></span> Clara's Kitchenette — Lyon, France</span>
     <span>Site créé avec Claude</span>
   </div>
 </footer>
@@ -469,5 +570,6 @@
 <script src="/js/api.js"></script>
 <script src="/js/upload.js"></script>
 <script src="/js/app.js"></script>
+<script src="/js/ads.js"></script>
 </body>
 </html>
