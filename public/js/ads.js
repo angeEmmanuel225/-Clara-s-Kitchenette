@@ -26,6 +26,9 @@
   function load() {
     return fetch("/api/ads").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (d) DATA = { ads: d.ads || [], zones: d.zones || {}, adsense: d.adsense || null, level: d.level || "discret" };
+      // AdSense activé : le code Google est chargé dès l'arrivée sur le site. Il en a besoin pour
+      // afficher le message de consentement (cookies) et les annonces automatiques, même sans bloc d'annonce.
+      if (DATA.adsense && DATA.adsense.client) loadAdsense(DATA.adsense.client);
       refresh();
     }).catch(function () {});
   }
